@@ -1,9 +1,6 @@
 #ifndef PL_TERM_H
 #define PL_TERM_H
 
-#include <stddef.h>
-#include <stdint.h>
-#include <stdio.h>
 #ifdef __unix__
  #include <fcntl.h>
  #include <sys/ioctl.h>
@@ -15,6 +12,9 @@
 #else
  #warning platform does not provide terminal mode functions
 #endif
+#include <stddef.h>
+#include <stdint.h>
+#include <stdio.h>
 
 // Clears the screen and resets the cursor position.
 static inline void pl_term_clear() {
