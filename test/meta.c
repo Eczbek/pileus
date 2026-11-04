@@ -1,6 +1,7 @@
 #include <pl/meta.h>
 
 int main() {}
+int vla = 1;
 struct incomplete;
 
 static_assert(pl_is_same(int, int));
@@ -22,6 +23,8 @@ static_assert(pl_is_same(int[1], int[1]));
 static_assert(!pl_is_same(int[1], int));
 static_assert(!pl_is_same(int[1], int*));
 static_assert(pl_is_same(int[1], int[]));
+static_assert(pl_is_same(int[vla], int[]));
+static_assert(pl_is_same(int[vla], int[1]));
 static_assert(pl_is_same(int(*)[1], int(*)[]));
 static_assert(pl_is_same(42, int));
 static_assert(pl_is_same("Hello", char[6]));
@@ -49,6 +52,7 @@ static_assert(pl_is_pointer(int* const));
 static_assert(!pl_is_pointer(int()));
 static_assert(!pl_is_pointer(int[]));
 static_assert(!pl_is_pointer(int[1]));
+static_assert(!pl_is_pointer(int[vla]));
 #endif
 
 static_assert(!pl_is_function(int));
@@ -57,11 +61,13 @@ static_assert(pl_is_function(int(int)));
 static_assert(pl_is_function(int(...)));
 static_assert(!pl_is_function(int(*)(int)));
 static_assert(!pl_is_function(struct incomplete));
+static_assert(!pl_is_function(int[vla]));
 
 static_assert(!pl_is_array(int));
 static_assert(!pl_is_array(int*));
 static_assert(pl_is_array(int[]));
 static_assert(pl_is_array(int[1]));
+static_assert(pl_is_array(int[vla]));
 static_assert(!pl_is_array(int()));
 static_assert(!pl_is_array(char));
 static_assert(!pl_is_array(float));
@@ -71,17 +77,20 @@ static_assert(!pl_is_array(struct incomplete));
 static_assert(!pl_is_sized_array(int));
 static_assert(pl_is_sized_array(int[1]));
 static_assert(!pl_is_sized_array(int[]));
+static_assert(!pl_is_sized_array(int[vla]));
 static_assert(!pl_is_sized_array(int()));
 
 static_assert(!pl_is_unsized_array(int));
 static_assert(!pl_is_unsized_array(int[1]));
 static_assert(pl_is_unsized_array(int[]));
+static_assert(pl_is_unsized_array(int[vla]));
 static_assert(!pl_is_unsized_array(int()));
 
 static_assert(pl_extent(int[1]) == 1);
 static_assert(pl_extent(int[2]) == 2);
 static_assert(pl_extent(int[3]) == 3);
 static_assert(pl_extent(int[]) == 0);
+static_assert(pl_extent(int[vla]) == 0);
 static_assert(pl_extent(int) == 0);
 static_assert(pl_extent(struct incomplete) == 0);
 
@@ -99,6 +108,7 @@ static_assert(pl_is_same(pl_drop_extent(int), int));
 static_assert(pl_is_same(pl_drop_extent(int*), int*));
 static_assert(pl_is_same(pl_drop_extent(int[]), int));
 static_assert(pl_is_same(pl_drop_extent(int[1]), int));
+static_assert(pl_is_same(pl_drop_extent(int[vla]), int));
 static_assert(pl_is_same(pl_drop_extent("Hello"), char));
 static_assert(pl_is_same(pl_drop_extent(int const volatile[]), int const volatile));
 static_assert(pl_is_same(pl_drop_extent(struct incomplete), struct incomplete));
@@ -108,6 +118,7 @@ static_assert(pl_is_decayed(int*));
 static_assert(pl_is_decayed(int(*)(int)));
 static_assert(!pl_is_decayed(int[]));
 static_assert(!pl_is_decayed(int[1]));
+static_assert(!pl_is_decayed(int[vla]));
 static_assert(!pl_is_decayed(int()));
 static_assert(pl_is_decayed(char));
 static_assert(pl_is_decayed(float));
@@ -118,6 +129,7 @@ static_assert(pl_is_same(pl_decay(int), int));
 static_assert(pl_is_same(pl_decay(char), char));
 static_assert(pl_is_same(pl_decay(int[]), int*));
 static_assert(pl_is_same(pl_decay(int[1]), int*));
+static_assert(pl_is_same(pl_decay(int[vla]), int*));
 static_assert(pl_is_same(pl_decay(int()), int(*)()));
 static_assert(pl_is_same(pl_decay(struct incomplete), struct incomplete));
 
@@ -125,6 +137,7 @@ static_assert(pl_is_int(int));
 static_assert(pl_is_int(int const));
 static_assert(!pl_is_int(int*));
 static_assert(!pl_is_int(int[]));
+static_assert(!pl_is_int(int[vla]));
 static_assert(!pl_is_int(int()));
 #ifdef __GNUC__
 __extension__ static_assert(pl_is_int(__int128));
@@ -180,6 +193,7 @@ static_assert(pl_int_max(float) == 0);
 #if defined(__GNUC__) && !defined(__clang__)
 static_assert(pl_int_max(_BitInt(42)) == 0x1FFFFFFFFFF);
 #endif
+static_assert(pl_int_max(int[vla]) == 0);
 static_assert(pl_int_max(struct{ int _; }) == 0);
 static_assert(pl_int_max(struct incomplete) == 0);
 
@@ -190,6 +204,7 @@ static_assert(pl_int_min(float) == 0);
 #if defined(__GNUC__) && !defined(__clang__)
 static_assert(pl_int_min(_BitInt(42)) == -0x20000000000);
 #endif
+static_assert(pl_int_min(int[vla]) == 0);
 static_assert(pl_int_min(struct{ int _; }) == 0);
 static_assert(pl_int_min(struct incomplete) == 0);
 
@@ -203,6 +218,7 @@ static_assert(pl_int_width(float) == 0);
 #if defined(__GNUC__) && !defined(__clang__)
 static_assert(pl_int_width(_BitInt(42)) == 42);
 #endif
+static_assert(pl_int_width(int[vla]) == 0);
 static_assert(pl_int_width(struct{ int _; }) == 0);
 static_assert(pl_int_width(struct incomplete) == 0);
 
@@ -216,6 +232,7 @@ static_assert(pl_is_float(__float128));
 #ifdef __STDC_IEC_60559_DFP__
 static_assert(!pl_is_float(_Decimal32));
 #endif
+static_assert(!pl_is_float(int[vla]));
 static_assert(!pl_is_float(union { int _; }));
 static_assert(!pl_is_float(struct incomplete));
 
@@ -246,6 +263,7 @@ static_assert(!pl_is_const(int* volatile _Atomic restrict));
 static_assert(pl_is_const(int* const volatile _Atomic restrict));
 #endif
 static_assert(!pl_is_const(int()));
+static_assert(pl_is_const(int const[vla]));
 static_assert(pl_is_const(struct incomplete const));
 
 static_assert(!pl_is_volatile(int));
@@ -307,6 +325,10 @@ static_assert(pl_is_atomic(int* const volatile _Atomic restrict));
 static_assert(!pl_is_atomic(int[]));
 static_assert(!pl_is_atomic(int()));
 static_assert(!pl_is_atomic(void));
+static_assert(!pl_is_atomic(int[vla]));
+#ifndef __clang__
+static_assert(!pl_is_atomic(struct incomplete));
+#endif
 
 static_assert(!pl_is_const_atomic(int));
 static_assert(!pl_is_const_atomic(int const));
@@ -535,6 +557,9 @@ static_assert(pl_is_same(pl_add_const(int* const _Atomic restrict), int* const _
 static_assert(pl_is_same(pl_add_const(int* volatile _Atomic restrict), int* const volatile _Atomic restrict));
 static_assert(pl_is_same(pl_add_const(int* const volatile _Atomic restrict), int* const volatile _Atomic restrict));
 #endif
+static_assert(pl_is_same(pl_add_const(int()), int()));
+static_assert(pl_is_same(pl_add_const(int[vla]), int const[vla]));
+static_assert(pl_is_same(pl_add_const(struct incomplete), struct incomplete const));
 
 static_assert(pl_is_same(pl_add_volatile(int), int volatile));
 static_assert(pl_is_same(pl_add_volatile(int const), int const volatile));
@@ -596,6 +621,11 @@ static_assert(pl_is_same(pl_add_atomic(int* restrict), int* restrict));
 static_assert(pl_is_same(pl_add_atomic(int* const restrict), int* const restrict));
 static_assert(pl_is_same(pl_add_atomic(int* volatile restrict), int* volatile restrict));
 static_assert(pl_is_same(pl_add_atomic(int* const volatile restrict), int* const volatile restrict));
+#endif
+static_assert(pl_is_same(pl_add_atomic(int()), int()));
+static_assert(pl_is_same(pl_add_atomic(int[vla]), int[vla]));
+#ifndef __clang__
+static_assert(pl_is_same(pl_add_atomic(struct incomplete), struct incomplete _Atomic));
 #endif
 
 static_assert(pl_is_same(pl_add_const_atomic(int), int const _Atomic));
@@ -919,6 +949,11 @@ static_assert(pl_is_same(pl_drop_const(int* _Atomic restrict), int* _Atomic rest
 static_assert(pl_is_same(pl_drop_const(int* const _Atomic restrict), int* _Atomic restrict));
 static_assert(pl_is_same(pl_drop_const(int* volatile _Atomic restrict), int* volatile _Atomic restrict));
 static_assert(pl_is_same(pl_drop_const(int* const volatile _Atomic restrict), int* volatile _Atomic restrict));
+#endif
+static_assert(pl_is_same(pl_drop_const(int()), int()));
+static_assert(pl_is_same(pl_drop_const(int const[vla]), int[vla]));
+#ifndef __clang__
+static_assert(pl_is_same(pl_drop_const(struct incomplete const), struct incomplete));
 #endif
 
 static_assert(pl_is_same(pl_drop_volatile(int), int));
