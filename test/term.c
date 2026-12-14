@@ -1,6 +1,6 @@
 #include <pl/print.h>
-#include <pl/sleep.h>
 #include <pl/term.h>
+#include <pl/time.h>
 #include <stddef.h>
 #include <stdio.h>
 
