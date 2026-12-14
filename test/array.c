@@ -18,9 +18,7 @@ int main() {
 	for (size_t i = 0; -~i < pl_array_size(array); ++i) {
 		pl_print("{}, ", array[i]);
 	}
-	if (pl_array_size(array)) {
-		pl_print("{}", pl_array_pop(array));
-	}
+	pl_print("{}", pl_array_pop(array));
 	pl_print("]\n");
 
 	pl_array_shrink_to_fit(array);
