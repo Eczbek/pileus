@@ -1,11 +1,14 @@
 #ifndef PL_PRINT_H
 #define PL_PRINT_H
 
+#include "./feature.h"
 #include "./meta.h"
 #include "./preproc.h"
 #include "./static_assert.h"
+#include <inttypes.h>
 #include <stdarg.h>
 #include <stddef.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -13,11 +16,11 @@
 // Evaluates to the number of characters formatted.
 // Placeholders in the format string are represented by `{}` and may be escaped with `{{` and `}}`.
 // The number of placeholders must match the number of arguments passed.
-#define pl_print(format, /*args*/...) pl_print_to(stdout,(format),__VA_ARGS__)
+#define pl_print(format, /*args*/...) pl_print_to(stdout,(format)__VA_OPT__(,)__VA_ARGS__)
 
 // Accepts a FILE* stream, a format string, and arguments to format.
 // Evaluates to the number of characters formatted.
-#define pl_print_to(stream, format, /*args*/...) detail_pl_format_to(__FILE__,__LINE__,(FILE*)(stream),1,(size_t)-1,(format),PL_EACH(detail_pl_format_assign,__VA_ARGS__)0)
+#define pl_print_to(stream, format, /*args*/...) detail_pl_format_to(__FILE__,__LINE__,(FILE*)(stream),1,(size_t)-1,(format),__VA_OPT__(PL_EACH(detail_pl_format_assign,__VA_ARGS__))0)
 
 // Accepts a char* buffer, a format string, and arguments to format.
 // Evaluates to the number of characters formatted, including the terminator.
@@ -31,7 +34,7 @@
 // Evaluates to the number of characters formatted, including the terminator.
 #define pl_format_size(format, /*args*/...) pl_format_to(0,(format),__VA_ARGS__)
 
-#define detail_pl_format_id(...) _Generic(pl_fake_unqual(__VA_ARGS__),unsigned char:1,unsigned short:2,typeof(0u):3,typeof(0ul):4,typeof(0ull):5,signed char:6,short:7,int:8,long:9,long long:10,float:11,double:12,long double:13,char:14,bool:15,char*:16,char const*:16,void*:17,void const*:17,default:0)
+#define detail_pl_format_id(...) _Generic(pl_fake_unqual(__VA_ARGS__),unsigned char:1,unsigned short:2,typeof(0u):3,typeof(0ul):4,typeof(0ull):5,signed char:6,short:7,int:8,long:9,long long:10,float:11,double:12,long double:13,char:14,bool:15,char*:16,char const*:16,void*:17,void const*:17,default:_Generic(typeof_unqual(__VA_ARGS__),size_t:18,ptrdiff_t:19,default:_Generic(typeof_unqual(__VA_ARGS__),PL_IF(pl_feature_int8)(uint8_t:20,int8_t:21,)()PL_IF(pl_feature_int16)(uint16_t:22,int16_t:23,)()PL_IF(pl_feature_int32)(uint32_t:24,int32_t:25,)()PL_IF(pl_feature_int64)(uint64_t:26,int64_t:27,)()PL_IF(pl_feature_int128)(pl_uint128_t:28,pl_int128_t:29,)()default:0)))
 
 #define detail_pl_format_assign(...) (pl_static_assert(detail_pl_format_id(__VA_ARGS__),"unformattable argument: "#__VA_ARGS__),detail_pl_format_id(__VA_ARGS__)),(__VA_ARGS__),
 
@@ -97,6 +100,47 @@ static inline size_t detail_pl_format_check_impl(char const* sloc_file, size_t s
 		case 17:
 			va_arg(args, void const*);
 			break;
+		case 18:
+			va_arg(args, size_t);
+			break;
+		case 19:
+			va_arg(args, ptrdiff_t);
+			break;
+		PL_IF(pl_feature_int8)(
+			case 20:
+				va_arg(args, uint8_t);
+				break;
+			case 21:
+				va_arg(args, int8_t);
+				break;)()
+		PL_IF(pl_feature_int16)(
+			case 22:
+				va_arg(args, uint16_t);
+				break;
+			case 23:
+				va_arg(args, int16_t);
+				break;)()
+		PL_IF(pl_feature_int32)(
+			case 24:
+				va_arg(args, uint32_t);
+				break;
+			case 25:
+				va_arg(args, int32_t);
+				break;)()
+		PL_IF(pl_feature_int64)(
+			case 26:
+				va_arg(args, uint64_t);
+				break;
+			case 27:
+				va_arg(args, int64_t);
+				break;)()
+		PL_IF(pl_feature_int128)(
+			case 28:
+				va_arg(args, pl_uint128_t);
+				break;
+			case 29:
+				va_arg(args, pl_int128_t);
+				break;)()
 		default:
 			unreachable();
 	}
@@ -240,6 +284,71 @@ static inline size_t detail_pl_format_impl(void* buffer, bool is_stream, size_t*
 		case 17:
 			detail_pl_format_arg("%*p", va_arg(args, void const*));
 			break;
+		case 18:
+			detail_pl_format_arg("%*zu", va_arg(args, size_t));
+			break;
+		case 19:
+			detail_pl_format_arg("%*ti", va_arg(args, ptrdiff_t));
+			break;
+		PL_IF(pl_feature_int8)(
+			case 20:
+				detail_pl_format_arg(PRIu8, va_arg(args, uint8_t));
+				break;
+			case 21:
+				detail_pl_format_arg(PRIi8, va_arg(args, int8_t));
+				break;)()
+		PL_IF(pl_feature_int16)(
+			case 22:
+				detail_pl_format_arg(PRIu16, va_arg(args, uint16_t));
+				break;
+			case 23:
+				detail_pl_format_arg(PRIi16, va_arg(args, int16_t));
+				break;)()
+		PL_IF(pl_feature_int32)(
+			case 24:
+				detail_pl_format_arg(PRIu32, va_arg(args, uint32_t));
+				break;
+			case 25:
+				detail_pl_format_arg(PRIi32, va_arg(args, int32_t));
+				break;)()
+		PL_IF(pl_feature_int64)(
+			case 26:
+				detail_pl_format_arg(PRIu64, va_arg(args, uint64_t));
+				break;
+			case 27:
+				detail_pl_format_arg(PRIi64, va_arg(args, int64_t));
+				break;)()
+		PL_IF(pl_feature_int128)(
+			case 28:
+				{
+					char digits[40] = {};
+					size_t i = sizeof(digits) - 1;
+					pl_uint128_t value = va_arg(args, pl_uint128_t);
+					do {
+						digits[--i] = (char)(value % 10) + '0';
+					} while (value /= 10);
+					detail_pl_format_arg("%*s", digits + i);
+				}
+				break;
+			case 29:
+				{
+					char digits[41] = {};
+					size_t i = sizeof(digits) - 1;
+					pl_int128_t value = va_arg(args, pl_int128_t);
+					bool neg = value < 0;
+					if (neg) {
+						digits[--i] = (char)-(value % 10) + '0';
+						value = -(value / 10);
+					}
+					do {
+						digits[--i] = (char)(value % 10) + '0';
+					} while (value /= 10);
+					if (neg) {
+						digits[--i] = '-';
+					}
+					detail_pl_format_arg("%*s", digits + i);
+				}
+				break;)()
 		default:
 			unreachable();
 	}
