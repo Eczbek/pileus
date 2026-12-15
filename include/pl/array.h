@@ -8,7 +8,7 @@
 // Accepts a type, an initial size, and an optional fill value.
 // Evaluates to a pointer to the body of the array, which must be deallocated by pl_array_free().
 // If allocation fails, returns nullptr.
-#define pl_array(item_type, size, /*fill_value = {}*/...) ((typeof(item_type)*)*(void**)(pl_array_resize)(0,sizeof(item_type),alignof(typeof(item_type)),(size),(typeof(item_type)[1]){__VA_ARGS__},(void*[2]){}))
+#define pl_array(item_type, size, /*fill_value = {}*/...) ((typeof(item_type)*)*(void**)(pl_array_resize)((void*[2]){},sizeof(item_type),alignof(typeof(item_type)),(size),(typeof(item_type)[1]){__VA_ARGS__}))
 
 // Accepts the identifier of an array created by pl_array().
 // Deallocates the array and assigns it to nullptr.
@@ -26,8 +26,9 @@
 // Reallocates the array such that its capacity is not less than the sum of its size and the additional size.
 // If additional size is zero or allocation fails, the array is unchanged.
 // Evaluates to whether the operation is successful.
-#define pl_array_reserve(array, additional_size) ((array)=pl_array_reserve((array),sizeof*(array),alignof(typeof(*(array))),(additional_size),(void*[]){0,(array)}),*(void**)(array)?(array)=*(void**)(array),1:((array)=((void**)(array))[1],0))
-static inline void* (pl_array_reserve)(void* array, size_t item_size, size_t item_align, size_t additional_size, void** result) {
+#define pl_array_reserve(array, additional_size) ((array)=pl_array_reserve((void*[]){0,(array)},sizeof*(array),alignof(typeof(*(array))),(additional_size)),*(void**)(array)?(array)=*(void**)(array),1:((array)=((void**)(array))[1],0))
+static inline void* (pl_array_reserve)(void** result, size_t item_size, size_t item_align, size_t additional_size) {
+	void* array = result[1];
 	size_t target_capacity = pl_array_size(array) + additional_size;
 	if (pl_array_capacity(array) < target_capacity) {
 		size_t min_capacity = 64 / item_size;
@@ -63,8 +64,9 @@ static inline void* (pl_array_reserve)(void* array, size_t item_size, size_t ite
 // Reallocates the array such that its capacity matches its size.
 // If allocation fails, the array is unchanged.
 // Evaluates to whether the operation is successful.
-#define pl_array_shrink_to_fit(array) (((array)=pl_array_shrink_to_fit((array),sizeof*(array),alignof(typeof(*(array))),(void*[]){0,(array)}))?*(void**)(array)?(array)=*(void**)(array),1:((array)=((void**)(array))[1],0):1)
-static inline void* (pl_array_shrink_to_fit)(void* array, size_t item_size, size_t item_align, void** result) {
+#define pl_array_shrink_to_fit(array) (((array)=pl_array_shrink_to_fit((void*[]){0,(array)},sizeof*(array),alignof(typeof(*(array)))))?*(void**)(array)?(array)=*(void**)(array),1:((array)=((void**)(array))[1],0):1)
+static inline void* (pl_array_shrink_to_fit)(void** result, size_t item_size, size_t item_align) {
+	void* array = result[1];
 	if (!pl_array_size(array)) {
 		pl_array_free(array);
 		return nullptr;
@@ -90,10 +92,11 @@ static inline void* (pl_array_shrink_to_fit)(void* array, size_t item_size, size
 // Resizes the array, filling new elements with the given value.
 // If allocation fails, the array is unchanged.
 // Evaluates to whether the operation is successful.
-#define pl_array_resize(array, size, /*fill_value = {}*/...) ((array)=pl_array_resize((array),sizeof*(array),alignof(typeof(*(array))),(size),(typeof(*(array))[1]){__VA_ARGS__}),*(void**)(array)?(array)=*(void**)(array),1:((array)=((void**)(array))[1],0))
-static inline void* (pl_array_resize)(void* array, size_t item_size, size_t item_align, size_t target_size, void* fill_value, void** result) {
+#define pl_array_resize(array, size, /*fill_value = {}*/...) ((array)=pl_array_resize((void*[]){0,(array)},sizeof*(array),alignof(typeof(*(array))),(size),(typeof(*(array))[1]){__VA_ARGS__}),*(void**)(array)?(array)=*(void**)(array),1:((array)=((void**)(array))[1],0))
+static inline void* (pl_array_resize)(void** result, size_t item_size, size_t item_align, size_t target_size, void* fill_value) {
+	void* array = result[1];
 	if (pl_array_size(array) < target_size) {
-		array = *(result = (pl_array_reserve)(array, item_size, item_align, target_size - pl_array_size(array), result));
+		array = *(result = (pl_array_reserve)(result, item_size, item_align, target_size - pl_array_size(array)));
 	}
 	if (array && (target_size < pl_array_capacity(array))) do {
 		memcpy((unsigned char*)array + pl_array_size(array) * item_size, fill_value, item_size);
@@ -107,9 +110,10 @@ static inline void* (pl_array_resize)(void* array, size_t item_size, size_t item
 // If the index is less than the array's size, moves back every element after the index.
 // If the index is outside the array's range or allocation fails, the array is unchanged.
 // Evaluates to whether the operation is successful.
-#define pl_array_insert(array, index, /*value = {}*/...) ((array)=pl_array_insert((array),sizeof*(array),alignof(typeof(*(array))),(index),(typeof(*(array))[1]){__VA_ARGS__},(void*[]){0,(array)}),*(void**)(array)?(array)=*(void**)(array),1:((array)=((void**)(array))[1],0))
-static inline void* (pl_array_insert)(void* array, size_t item_size, size_t item_align, size_t index, void* value, void** result) {
-	if ((index <= pl_array_size(array)) && (array = *(result = (pl_array_reserve)(array, item_size, item_align, 1, result)))) {
+#define pl_array_insert(array, index, /*value = {}*/...) ((array)=pl_array_insert((void*[]){0,(array)},sizeof*(array),alignof(typeof(*(array))),(index),(typeof(*(array))[1]){__VA_ARGS__}),*(void**)(array)?(array)=*(void**)(array),1:((array)=((void**)(array))[1],0))
+static inline void* (pl_array_insert)(void** result, size_t item_size, size_t item_align, size_t index, void* value) {
+	void* array = result[1];
+	if ((index <= pl_array_size(array)) && (array = *(result = (pl_array_reserve)(result, item_size, item_align, 1)))) {
 		if (pl_array_size(array) < pl_array_capacity(array)) {
 			for (size_t i = ++*((size_t*)array - 1); --i > index;) {
 				memcpy((unsigned char*)array + i * item_size, (unsigned char*)array + ~-i * item_size, item_size);
